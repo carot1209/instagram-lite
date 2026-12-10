@@ -1,0 +1,21 @@
+# Node / Backend
+backend/node_modules/
+backend/data/
+backend/.env
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Flutter / Mobile
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.packages
+mobile/build/
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+mobile/ios/Flutter/ephemeral/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.log
