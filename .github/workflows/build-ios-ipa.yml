@@ -1,4 +1,4 @@
-name: Build iOS IPA (Unsigned)
+name: Build iOS IPA (Unsigned, iOS 15.0+)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: 'Backend API Base URL (e.g. https://your-api.onrender.com or http://192.168.1.10:3000)'
+        description: 'Default Backend API Base URL (can also be changed inside the app Login screen)'
         required: false
         default: 'http://localhost:3000'
 
@@ -32,9 +32,15 @@ jobs:
           flutter create . --platforms=ios --org com.carot1209 --project-name instagram_lite
           rm -f test/widget_test.dart
 
-      - name: Configure iOS Info.plist permissions
+      - name: Configure iOS 15.0 deployment target and Info.plist permissions
         working-directory: mobile
         run: |
+          # Enforce iOS 15.0 minimum target so iOS 15.8 (iPhone 6s / SE 1 / iPhone 7) is supported
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/Runner.xcodeproj/project.pbxproj
+          if [ -f ios/Flutter/AppFrameworkInfo.plist ]; then
+            /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion 15.0" ios/Flutter/AppFrameworkInfo.plist || true
+          fi
+
           PLIST="ios/Runner/Info.plist"
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Allow Instagram Lite to access your photo library to share posts, stories, reels, and DM photos.'" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Allow Instagram Lite to use your camera to capture photos and stories.'" "$PLIST" || true
@@ -42,20 +48,27 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$PLIST" || true
           /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" "$PLIST" || true
 
-      - name: Install Flutter dependencies
+      - name: Install Flutter dependencies and set Podfile platform iOS 15.0
         working-directory: mobile
-        run: flutter pub get
+        run: |
+          flutter pub get
+          if [ -f ios/Podfile ]; then
+            sed -i '' "s/^# *platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+            sed -i '' "s/^platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+          fi
 
       - name: Analyze Dart code
         working-directory: mobile
         run: flutter analyze --no-fatal-infos
 
-      - name: Build iOS Release (no codesign)
+      - name: Build iOS Release (no codesign, iOS 15.0+)
         working-directory: mobile
         env:
           API_BASE_URL: ${{ github.event.inputs.api_base_url || 'http://localhost:3000' }}
         run: |
           flutter build ios --release --no-codesign --dart-define=API_BASE_URL="$API_BASE_URL"
+          echo "Built MinimumOSVersion:"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" build/ios/iphoneos/Runner.app/Info.plist || true
 
       - name: Package unsigned IPA
         working-directory: mobile
@@ -63,11 +76,11 @@ jobs:
           mkdir -p build/ipa/Payload
           cp -r build/ios/iphoneos/Runner.app build/ipa/Payload/Runner.app
           cd build/ipa
-          zip -r -9 instagram-lite-unsigned.ipa Payload
+          zip -r -9 instagram-lite-ios15-unsigned.ipa Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: instagram-lite-ios-ipa
-          path: mobile/build/ipa/instagram-lite-unsigned.ipa
+          name: instagram-lite-ios15-ipa
+          path: mobile/build/ipa/instagram-lite-ios15-unsigned.ipa
           retention-days: 30

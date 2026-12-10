@@ -16,6 +16,7 @@ mobile/ios/.symlinks/
 mobile/ios/Flutter/ephemeral/
 
 # OS / IDE
+dist/
 .DS_Store
 Thumbs.db
 *.log

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../config/api_config.dart';
 import '../models/user.dart';
 import 'api_service.dart';
 import 'ws_service.dart';
@@ -23,6 +24,7 @@ class AuthService extends ChangeNotifier {
   bool get isInitialized => _initialized;
 
   Future<void> init() async {
+    await ApiConfig.init();
     final savedToken = await _storage.read(key: _tokenKey);
     if (savedToken != null && savedToken.isNotEmpty) {
       api.setToken(savedToken);
