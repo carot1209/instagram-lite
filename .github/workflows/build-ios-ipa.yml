@@ -30,6 +30,7 @@ jobs:
         working-directory: mobile
         run: |
           flutter create . --platforms=ios --org com.carot1209 --project-name instagram_lite
+          rm -f test/widget_test.dart
 
       - name: Configure iOS Info.plist permissions
         working-directory: mobile
